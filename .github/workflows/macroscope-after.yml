@@ -1,0 +1,27 @@
+name: Macroscope After
+on:
+  workflow_run:
+    workflows: [Macroscope Review]
+    types: [completed]
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: read
+jobs:
+  release-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: 1
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '"head=\(.head.sha)\nbase=\(.base.sha)"' | tee -a "$GITHUB_OUTPUT"
+      - id: audit
+        uses: prassoai/macroscope-actions/run@5e937156c2493ef9a23fe80db703bd3ab5e08c39
+        with:
+          repository: ${{ github.repository }}
+          agent: Release Audit
+          commit: ${{ steps.pr.outputs.head }}
+          base: ${{ steps.pr.outputs.base }}
+          fail-on: failure
